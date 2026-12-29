@@ -3,16 +3,12 @@
 > 每个版本一节，**一条一行**，说用户能感知的变化。
 > 格式与规矩见 [UPDATING.md](./UPDATING.md)。
 
-## 0.3.4 — 2026-12-15
+## 0.3.4 — 2026-12-29
 
-**修（Marvis 1.60.38.x 客户端「从本机导入」失效）**
+**修（上游拦截非空 system/developer 消息时的二次兜底）**
 
-- 新版客户端把内存里的登录态拆成 `key" value`（键后是引号+空格、没有冒号），openid 键叫 `login_openid`；原来的扫描器只找 `openid=…;` + `accesstoken=…;` 整串，于是一直报「读到了进程但里面没有登录态」
-- `parseLoginState()` 增加新形状解析：openid / token / refresh / guid / 登录方式 / 到期时间都从同一份内存取，guid 取内存里那份（不被注册表派生值替换）
-- 内存扫描器改为单遍多关键字：一次遍历同时收 `accesstoken=` / `accessToken` / `login_openid` / `openid=` / `login_type` / `logintype=` 命中的区段，不再按关键字反复扫全内存
-- 到期时间正则只吃横向空白 + 显式 `:`/`=`，避免 `"expireTime":` 没值时跨行吃到别处数字
-- 修正旧 cookie 形状里 guid 正则的 `\b` 词边界（此前源码里是一个字面退格字节，导致 `guid=<hex>` 取不到、回退成注册表派生值而串号）
-- 新增 `tests/desktop-import.test.mjs`：新形状、微信登录、到期兜底与旧两种形状不回归
+- 首行替换后仍返回 403「非法请求」时，自动把 `system` / `developer` / `instructions` 内容以 `<system>…</system>` 折叠进首条 `user` 消息再重试一次，覆盖 chat / Anthropic / responses 三种请求形状
+- 二次折叠一旦实测 200，在内存里开启 30 分钟前置折叠窗口，避免多轮工具循环每轮先撞两次 403 消耗 uskey；到期自动放开重新探测，关闭首行兜底开关（`off`）时不生效
 
 ## 0.3.3 — 2026-12-08
 
